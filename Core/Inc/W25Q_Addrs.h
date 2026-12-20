@@ -1,0 +1,13 @@
+#ifndef __W25Q_ADDR_H
+#define __W25Q_ADDR_H
+
+#define FLASH_CMD_JEDEC_ID       0x9FU
+#define FLASH_CMD_WRITE_ENABLE   0x06U
+#define FLASH_CMD_READ_STATUS1   0x05U
+#define FLASH_CMD_READ_DATA      0x03U
+#define FLASH_CMD_PAGE_PROGRAM   0x02U
+#define FLASH_CMD_SECTOR_ERASE   0x20U
+#define FLASH_TEST_ADDR          0x000000U
+#define FLASH_TEST_LEN           256U
+
+#endif
