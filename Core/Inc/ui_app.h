@@ -2,6 +2,12 @@
 #define UI_APP_H
 
 #include <stdint.h>
+#include "OLED.h"
+#include <string.h>
+
+#define UI_REFRESH_MS 500U
+#define UI_ROWS 4U
+#define UI_COLS 16U
 
 typedef enum
 {
