@@ -35,6 +35,7 @@ extern "C" {
 #include "ICM_42605.h"
 #include <stdio.h>
 #include "app_status.h"
+#include "ui_app.h"
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/

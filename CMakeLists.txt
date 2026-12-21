@@ -51,6 +51,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/Src/uart_app.c
     Core/Src/ICM_42605.c
     Core/Src/OLED.c
+    Core/Src/ui_app.c
 )
 
 # Add include paths

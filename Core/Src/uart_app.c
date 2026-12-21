@@ -265,10 +265,6 @@ static void proto_feed(uint8_t b)
           uint8_t rest = (uint8_t)(pending_len - pending_pos);
           g_frame_err++;
           proto_reply(seq, cmd, BAD_CRC);
-
-          /* 这条候选帧的 CRC 错了，但已吞进来的 DATA/CRC 里可能藏着下一帧的 AA 55。
-             丢掉候选帧最前面的 AA，把剩余 buf[0..idx-1] 放到待重扫区最前面，
-             后面再接上之前还没扫的 pending，随后由同一个状态机继续处理。 */
           memmove(&pending[idx], &pending[pending_pos], rest);
           memcpy(pending, buf, idx);
           pending_len = (uint8_t)(idx + rest);

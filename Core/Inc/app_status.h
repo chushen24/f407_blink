@@ -35,6 +35,7 @@ typedef enum
     BAD_TYPE = 0x06,
 } StatusCode_t;
 
+
 extern AppStatus_t g_status;
 extern uint32_t status_print_ms;
 extern uint32_t g_led_last_ms;

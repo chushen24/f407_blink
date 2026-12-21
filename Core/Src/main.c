@@ -105,7 +105,8 @@ int main(void)
   MX_CAN1_Init();
   /* USER CODE BEGIN 2 */
   UartApp_Init();
-
+  UiApp_Init(HAL_GetTick());
+  
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -118,29 +119,9 @@ int main(void)
     /* USER CODE BEGIN 3 */
     uint32_t now_ms = HAL_GetTick();
 
-    /* 第1步：亮约 100ms、灭约 900ms 的非阻塞心跳 */
-    if (g_led_state == 1U)
-    {
-      if ((uint32_t)(now_ms - g_led_last_ms) >= 100U)
-      {
-        g_led_last_ms = now_ms;
-        g_led_state = 0U;
-        HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET);
-      }
-    }
-    else
-    {
-      if ((uint32_t)(now_ms - g_led_last_ms) >= 900U)
-      {
-        g_led_last_ms = now_ms;
-        g_led_state = 1U;
-        HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_SET);
-        g_status.heartbeat_count++;   /* 点亮一次 = 心跳一次 */
-      }
-    }
-
     Key_Poll();
     UartApp_Poll();
+    UiApp_Poll(now_ms);
     
 #if APP_TEXT_DEBUG
     if ((uint32_t)(now_ms - status_print_ms) >= 5000U)
@@ -149,8 +130,6 @@ int main(void)
       Status_Print();
     }
 #endif
-    
-
 
   }
   /* USER CODE END 3 */
