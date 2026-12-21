@@ -3,7 +3,7 @@
 #define MPU6050_ADDRESS		0xD0
 uint8_t mpu6050_data[14];
 
-void MPU6050_Init(I2C_HandleTypeDef *hi2c)
+uint8_t MPU6050_Init(I2C_HandleTypeDef *hi2c)
 {
     uint8_t tmp = 0x01U;   /* 清 SLEEP，时钟选 X 轴陀螺 PLL */
 
@@ -11,7 +11,7 @@ void MPU6050_Init(I2C_HandleTypeDef *hi2c)
                           MPU6050_PWR_MGMT_1, I2C_MEMADD_SIZE_8BIT,
                           &tmp, 1U, 100U) != HAL_OK)
     {
-        Error_Handler();
+        return 0U;
     }
 
     tmp = 0x00U;
@@ -19,7 +19,7 @@ void MPU6050_Init(I2C_HandleTypeDef *hi2c)
                           MPU6050_PWR_MGMT_2, I2C_MEMADD_SIZE_8BIT,
                           &tmp, 1U, 100U) != HAL_OK)
     {
-        Error_Handler();
+        return 0U;
     }
 
     tmp = 0x09;
@@ -27,7 +27,7 @@ void MPU6050_Init(I2C_HandleTypeDef *hi2c)
                           MPU6050_SMPLRT_DIV, I2C_MEMADD_SIZE_8BIT,
                           &tmp, 1U, 100U) != HAL_OK)
     {
-        Error_Handler();
+        return 0U;
     }
 
     tmp = 0x06;
@@ -35,7 +35,7 @@ void MPU6050_Init(I2C_HandleTypeDef *hi2c)
                           MPU6050_CONFIG, I2C_MEMADD_SIZE_8BIT,
                           &tmp, 1U, 100U) != HAL_OK)
     {
-        Error_Handler();
+        return 0U;
     }
 
     tmp = 0x18;
@@ -43,7 +43,7 @@ void MPU6050_Init(I2C_HandleTypeDef *hi2c)
                           MPU6050_GYRO_CONFIG, I2C_MEMADD_SIZE_8BIT,
                           &tmp, 1U, 100U) != HAL_OK)
     {
-        Error_Handler();
+        return 0U;
     }
 
     tmp = 0x18;
@@ -51,7 +51,7 @@ void MPU6050_Init(I2C_HandleTypeDef *hi2c)
                           MPU6050_ACCEL_CONFIG, I2C_MEMADD_SIZE_8BIT,
                           &tmp, 1U, 100U) != HAL_OK)
     {
-        Error_Handler();
+        return 0U;
     }
 
 }

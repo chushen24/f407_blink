@@ -33,6 +33,8 @@ extern "C" {
 /* USER CODE BEGIN Includes */
 #include "mpu6050.h"
 #include "ICM_42605.h"
+#include <stdio.h>
+#include "app_status.h"
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/

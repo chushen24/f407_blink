@@ -31,6 +31,7 @@
 #include "W25Q.h"
 #include "uart_app.h"
 #include "OLED.h"
+#include <stdio.h>
 
 /* USER CODE END Includes */
 
@@ -52,12 +53,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-volatile uint8_t g_key_flag = 0U;
-static volatile uint8_t mpu6050_ok = 0U;
-MPU6050_Data_t MPU6050_Data;
-static volatile uint8_t DMA_I2C_RX_FLAG = 0U;
-static volatile uint8_t ICM_42605_FLAG = 0U;
-uint8_t ICM_42605_Data[12];
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -68,14 +64,6 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-static void scan_i2c_all(void)
-{
-  for (uint8_t addr = 0x08; addr < 0x78; addr++)  // 7位地址有效范围
-  {
-    if (HAL_I2C_IsDeviceReady(&hi2c1, (uint16_t)(addr << 1), 2, 50) == HAL_OK)
-    ;
-  }
-}
 
 /* USER CODE END 0 */
 
@@ -117,23 +105,7 @@ int main(void)
   MX_CAN1_Init();
   /* USER CODE BEGIN 2 */
   UartApp_Init();
-  scan_i2c_all();
-  MPU6050_Init(&hi2c1);
-  ICM_42605_Init(&hspi1);
-  HAL_TIM_Base_Start_IT(&htim3);
-  can_filter_init();
-  if (HAL_CAN_Start(&hcan1) != HAL_OK) { Error_Handler(); }
-  if (HAL_CAN_ActivateNotification(&hcan1,
-        CAN_IT_RX_FIFO0_MSG_PENDING |
-        CAN_IT_RX_FIFO0_FULL |
-        CAN_IT_ERROR_WARNING |
-        CAN_IT_ERROR_PASSIVE |
-        CAN_IT_BUSOFF |
-        CAN_IT_ERROR) != HAL_OK) { Error_Handler(); }
 
-  OLED_Init();
-  OLED_ShowString(1, 1, "Hello F407");
-  OLED_ShowString(2, 1, "I2C PE0/PE1");
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -144,25 +116,41 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    uint32_t now_ms = HAL_GetTick();
+
+    /* 第1步：亮约 100ms、灭约 900ms 的非阻塞心跳 */
+    if (g_led_state == 1U)
+    {
+      if ((uint32_t)(now_ms - g_led_last_ms) >= 100U)
+      {
+        g_led_last_ms = now_ms;
+        g_led_state = 0U;
+        HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET);
+      }
+    }
+    else
+    {
+      if ((uint32_t)(now_ms - g_led_last_ms) >= 900U)
+      {
+        g_led_last_ms = now_ms;
+        g_led_state = 1U;
+        HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_SET);
+        g_status.heartbeat_count++;   /* 点亮一次 = 心跳一次 */
+      }
+    }
+
+    Key_Poll();
     UartApp_Poll();
-
-    if (mpu6050_ok)
+    
+#if APP_TEXT_DEBUG
+    if ((uint32_t)(now_ms - status_print_ms) >= 5000U)
     {
-      mpu6050_ok = 0U;
-      MPU6050_Read(&hi2c1);
+      status_print_ms = now_ms;
+      Status_Print();
     }
+#endif
+    
 
-    if(ICM_42605_FLAG)
-    {
-      ICM_42605_Unencode(ICM_42605_Data);
-      ICM_42605_FLAG = 0U;
-    }
-
-    if (DMA_I2C_RX_FLAG)
-    {
-      DMA_I2C_RX_FLAG = 0U;
-      MPU6050_GetData(&MPU6050_Data);
-    }
 
   }
   /* USER CODE END 3 */
@@ -221,7 +209,6 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 
   if (htim->Instance == TIM3)
   {
-    mpu6050_ok = 1U;
   }
 }
 
@@ -232,45 +219,15 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
  */
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
-  static uint32_t last_ms = 0U;    // 静态变量，记录上次触发中断的时间
-  uint32_t current_ms;            // 当前时间变量
-
-    // ICM42605 数据就绪中断：发起一次 12 字节 DMA 读取
-  if (GPIO_Pin == ICM_42605_EXIT_Pin)
-  {
-    if (ICM_42605_FLAG == 0U)
-    {
-      ICM_42605_ReadData(&hspi1, ICM_42605_Data);
-    }
-    return;
-  }
-
-    // 检查是否为按键引脚触发的中断，如果不是则直接返回
-  if (GPIO_Pin != KEY_Pin)
-  {
-    return;
-  }
-
-  current_ms = HAL_GetTick();     // 获取当前系统时间（毫秒）
-    // 检查两次中断触发的时间间隔是否小于200ms
-    // 如果是，则认为是抖动，直接返回，不处理
-  if ((last_ms != 0U) && (current_ms - last_ms < 200U))
-  {
-    return;
-  }
-    // 更新上次触发中断的时间
-  last_ms = current_ms;
-  
-    // 翻转LED引脚的电平状态，实现LED的亮灭切换
-  HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
-
+  if(GPIO_Pin == KEY_Pin)
+      return;
 }
 
 void HAL_I2C_MemRxCpltCallback(I2C_HandleTypeDef *hi2c)
 {
   if (hi2c->Instance == I2C1)
   {
-    DMA_I2C_RX_FLAG = 1U;
+    
   }
 }
 
@@ -278,7 +235,7 @@ void HAL_I2C_ErrorCallback(I2C_HandleTypeDef *hi2c)
 {
   if (hi2c->Instance == I2C1)
   {
-    DMA_I2C_RX_FLAG = 0U;
+    
   }
 }
 
@@ -287,7 +244,6 @@ void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi)
   if (hspi->Instance == SPI1)
   {
     ICM_42605_CS_HIGH();
-    ICM_42605_FLAG = 1U;
   }
 }
 
@@ -296,32 +252,9 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi)
   if (hspi->Instance == SPI1)
   {
     ICM_42605_CS_HIGH();
-    ICM_42605_FLAG = 0U;
   }
 }
 
-void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
-{
-  if (hcan->Instance == CAN1)
-  {
-    CAN_RxHeaderTypeDef rx;
-    uint8_t data[8];
-    if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rx, data) == HAL_OK)
-    {
-      /* 回调里只做短操作：拷贝到全局队列/置标志；不要在中断里阻塞发送 */
-      // 处理 rxHeader.StdId / ExtId / DLC / rxData
-      // 目前来说只需要处理rxData，其余是can总线协议相关的内容，有更多的主机才可能需要处理
-    }
-  }
-}
-
-void HAL_CAN_ErrorCallback(CAN_HandleTypeDef *hcan)
-{
-  if (hcan->Instance == CAN1)
-  {
-    /* 调试断点看 hcan->ErrorCode / HAL_CAN_GetError(hcan) / CAN1->ESR */
-  }
-}
 
 /* USER CODE END 4 */
 
