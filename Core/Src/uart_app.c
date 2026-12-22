@@ -1,13 +1,14 @@
 #include "uart_app.h"
+#include "crc16.h"
 #include "usart.h"
 #include <string.h>
 
 #define RB_SIZE 128U
 #define RB_MASK (RB_SIZE - 1U)
 
-/* 第5步：一帧 DATA 最多 64 字节，STATUS 的 BODY 固定 36 字节 */
+/* 第8B步：一帧 DATA 最多 64 字节，STATUS 的 BODY 固定 44 字节 */
 #define PROTO_MAX_DATA 64U
-#define PROTO_STATUS_BODY_LEN 36U
+#define PROTO_STATUS_BODY_LEN 44U
 #define PROTO_FRAME_MAX (5U + PROTO_MAX_DATA)
 
 /* 第4步：发送队列（256 字节，其中最多可用 255 字节） */
@@ -73,27 +74,6 @@ static uint8_t rb_pop(ring_t *r, uint8_t *b)
   *b = r->buf[r->tail];
   r->tail = (uint16_t)((r->tail + 1U) & RB_MASK);
   return 1U;
-}
-
-static uint16_t crc16_modbus(const uint8_t *p, uint16_t n)
-{
-  uint16_t crc = 0xFFFFU;
-  while (n-- > 0U)
-  {
-    crc ^= *p++;
-    for (uint8_t i = 0U; i < 8U; i++)
-    {
-      if ((crc & 1U) != 0U)
-      {
-        crc = (uint16_t)((crc >> 1) ^ 0xA001U);
-      }
-      else
-      {
-        crc >>= 1;
-      }
-    }
-  }
-  return crc;
 }
 
 /* 把 Rsp_Data 变成真正的二进制应答帧：AA 55 LEN DATA... CRC_L CRC_H。
@@ -187,6 +167,11 @@ static void proto_status(const uint8_t *buf, uint8_t len)
         put_u32_le(Rsp_Data.BODY + 24U, g_frame_err);
         put_u32_le(Rsp_Data.BODY + 28U, g_tx_drop);
         put_u32_le(Rsp_Data.BODY + 32U, g_rx_overflow);
+        put_u32_le(Rsp_Data.BODY + 36U, s.flash_jedec_id);
+        Rsp_Data.BODY[40U] = s.flash_state;
+        Rsp_Data.BODY[41U] = s.mpu_who_am_i;
+        Rsp_Data.BODY[42U] = s.mpu_state;
+        Rsp_Data.BODY[43U] = 0;
         proto_reply(seq, cmd, OK);
       }
       return;

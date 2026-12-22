@@ -13,16 +13,28 @@
 
 #define KEY_STATE_UP      0U     /* 稳定松开 */
 #define KEY_STATE_DOWN    1U     /* 稳定按下 */
-
+typedef enum
+{
+    SELF_TEST_NOT_RUN = 0U,
+    SELF_TEST_PASS    = 1U,
+    SELF_TEST_FAIL    = 2U
+} SelfTestState_t;
 typedef struct
 {
-  uint32_t uptime_ms;          /* 快照时刻：开机至今 ms */
-  uint32_t heartbeat_count;    /* 心跳：LED 被点亮过多少次 */
-  uint32_t key_short_count;    /* 短按事件次数 */
-  uint32_t key_long_count;     /* 长按事件次数 */
-  uint8_t  led_on;             /* 快照时刻：LED 是否正亮（0/1） */
-  uint8_t  key_down;           /* 快照时刻：是否稳定按下（0/1） */
+    uint32_t uptime_ms;
+    uint32_t heartbeat_count;
+    uint32_t key_short_count;
+    uint32_t key_long_count;
+    uint8_t  led_on;
+    uint8_t  key_down;
+
+    uint32_t flash_jedec_id;      /* Flash 原始 24 位 ID */
+    SelfTestState_t flash_state;  /* Flash 自检：没测/通过/失败 */
+    uint8_t  mpu_who_am_i;        /* MPU 原始 WHO_AM_I 字节 */
+    SelfTestState_t mpu_state;    /* MPU 自检：没测/通过/失败 */
 } AppStatus_t;
+
+
 
 typedef enum
 {

@@ -49,9 +49,12 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/Src/mpu6050.c
     Core/Src/W25Q.c
     Core/Src/uart_app.c
+    Core/Src/crc16.c
+    Core/Src/sample_record.c
     Core/Src/ICM_42605.c
     Core/Src/OLED.c
     Core/Src/ui_app.c
+    Core/Src/self_test.c
 )
 
 # Add include paths

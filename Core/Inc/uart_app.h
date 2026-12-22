@@ -26,7 +26,7 @@ typedef struct
     uint8_t CMD;
     uint8_t CODE;
     uint8_t* ARGS;
-    uint8_t BODY[36];
+    uint8_t BODY[44];
 } UartApp_Frame_t;
 
 extern UartApp_Frame_t Req_Data;

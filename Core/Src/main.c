@@ -31,6 +31,7 @@
 #include "W25Q.h"
 #include "uart_app.h"
 #include "OLED.h"
+#include "self_test.h"
 #include <stdio.h>
 
 /* USER CODE END Includes */
@@ -53,7 +54,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+uint32_t volatile g_sample_tick_count = 0U;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -106,6 +107,12 @@ int main(void)
   /* USER CODE BEGIN 2 */
   UartApp_Init();
   UiApp_Init(HAL_GetTick());
+  SelfTest_Run(&g_status, &hspi1, &hi2c1);
+  if (SelfTest_AllPassed(&g_status) == 0U)
+  {
+    UiApp_LedSetMode(UI_LED_ERROR, HAL_GetTick());
+  }
+  HAL_TIM_Base_Start_IT(&htim3);
   
   /* USER CODE END 2 */
 
@@ -188,6 +195,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 
   if (htim->Instance == TIM3)
   {
+    g_sample_tick_count++;
   }
 }
 
